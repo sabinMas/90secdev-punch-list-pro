@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0f1115">
+<title>Punch List Pro</title>
+<style>
+  :root {
+    --bg: #0f1115;
+    --surface: #181b22;
+    --surface-2: #20242e;
+    --border: #2b3140;
+    --text: #e6e9ef;
+    --muted: #8b93a3;
+    --accent: #4f8cff;
+    --accent-dim: #2a4a8a;
+    --done: #3ecf8e;
+    --p-high: #ff5a5a;
+    --p-med: #ffb02e;
+    --p-low: #6ea8ff;
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-size: 16px;
+    line-height: 1.4;
+  }
+
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 16px;
+  }
+
+  .title-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  h1 {
+    font-size: 1.15rem;
+    margin: 0;
+    letter-spacing: .3px;
+  }
+  h1 .sub { color: var(--muted); font-weight: 400; font-size: .8rem; display: block; }
+
+  .stats {
+    font-size: .8rem;
+    color: var(--muted);
+    text-align: right;
+    white-space: nowrap;
+  }
+  .stats b { color: var(--text); }
+
+  main { max-width: 760px; margin: 0 auto; padding: 16px; }
+
+  /* Form */
+  form.add {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px;
+    margin-bottom: 18px;
+  }
+
+  .field { margin-bottom: 10px; }
+  .field:last-child { margin-bottom: 0; }
+
+  label {
+    display: block;
+    font-size: .72rem;
+    text-transform: uppercase;
+    letter-spacing: .5px;
+    color: var(--muted);
+    margin-bottom: 5px;
+  }
+
+  input[type=text], select {
+    width: 100%;
+    padding: 12px;
+    background: var(--surface-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    font-size: 1rem;
+    font-family: inherit;
+  }
+  input[type=text]:focus, select:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+  select { appearance: none; cursor: pointer; }
+
+  .row {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 10px;
+  }
+
+  button {
+    font-family: inherit;
+    cursor: pointer;
+    border: none;
+    border-radius: 10px;
+  }
+
+  .btn-add {
+    width: 100%;
+    margin-top: 12px;
+    padding: 13px;
+    background: var(--accent);
+    color: #fff;
+    font-size: 1rem;
+    font-weight: 600;
+  }
+  .btn-add:active { background: var(--accent-dim); }
+
+  /* Filter bar */
+  .filters {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    margin-bottom: 14px;
+    scrollbar-width: thin;
+  }
+  .chip {
+    flex: 0 0 auto;
+    padding: 8px 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    border-radius: 999px;
+    font-size: .85rem;
+    white-space: nowrap;
+  }
+  .chip.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+
+  .toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .toolbar label.inline {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: .8rem;
+    text-transform: none;
+    letter-spacing: 0;
+    margin: 0;
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .btn-print {
+    padding: 8px 14px;
+    background: var(--surface-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    font-size: .85rem;
+  }
+
+  /* Items */
+  ul.items { list-style: none; margin: 0; padding: 0; }
+
+  li.item {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--p-med);
+    border-radius: 12px;
+    padding: 12px 14px;
+    margin-bottom: 10px;
+  }
+  li.item.p-high { border-left-color: var(--p-high); }
+  li.item.p-med  { border-left-color: var(--p-med); }
+  li.item.p-low  { border-left-color: var(--p-low); }
+  li.item.done { opacity: .55; }
+  li.item.done .text { text-decoration: line-through; }
+
+  .check {
+    flex: 0 0 auto;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    border: 2px solid var(--border);
+    background: transparent;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    font-size: 15px;
+    margin-top: 1px;
+  }
+  li.item.done .check {
+    background: var(--done);
+    border-color: var(--done);
+  }
+
+  .body { flex: 1 1 auto; min-width: 0; }
+  .text { font-size: 1rem; word-wrap: break-word; }
+  .meta {
+    margin-top: 6px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    font-size: .72rem;
+  }
+  .tag {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    padding: 2px 8px;
+    border-radius: 6px;
+  }
+  .tag.prio { color: var(--text); }
+  .tag.prio.high { border-color: var(--p-high); color: var(--p-high); }
+  .tag.prio.med  { border-color: var(--p-med); color: var(--p-med); }
+  .tag.prio.low  { border-color: var(--p-low); color: var(--p-low); }
+
+  .del {
+    flex: 0 0 auto;
+    background: transparent;
+    color: var(--muted);
+    font-size: 1.2rem;
+    padding: 2px 6px;
+  }
+  .del:active { color: var(--p-high); }
+
+  /* Photo */
+  .tag.photo-btn {
+    cursor: pointer;
+    color: var(--accent);
+    border-color: var(--accent-dim);
+  }
+  .thumb-wrap {
+    position: relative;
+    display: inline-block;
+    margin-top: 10px;
+  }
+  .thumb {
+    display: block;
+    width: 84px;
+    height: 84px;
+    object-fit: cover;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    cursor: pointer;
+  }
+  .thumb-del {
+    position: absolute;
+    top: -8px;
+    right: -8px;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--p-high);
+    color: #fff;
+    font-size: .8rem;
+    line-height: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* Lightbox */
+  .lightbox {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,.9);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    padding: 20px;
+  }
+  .lightbox.open { display: flex; }
+  .lightbox img {
+    max-width: 100%;
+    max-height: 100%;
+    border-radius: 8px;
+  }
+
+  .empty {
+    text-align: center;
+    color: var(--muted);
+    padding: 40px 20px;
+    border: 1px dashed var(--border);
+    border-radius: 12px;
+  }
+
+  @media (max-width: 420px) {
+    .row { grid-template-columns: 1fr; }
+  }
+
+  /* Print */
+  @media print {
+    :root {
+      --bg: #fff; --surface: #fff; --surface-2: #fff;
+      --border: #999; --text: #000; --muted: #444;
+    }
+    body { background: #fff; color: #000; }
+    header { position: static; border-bottom: 2px solid #000; }
+    .stats { color: #000; }
+    form.add, .filters, .toolbar, .del, .check,
+    .photo-btn, .thumb-del { display: none !important; }
+    main { max-width: none; padding: 0; }
+    li.item {
+      border: 1px solid #000;
+      border-left: 4px solid #000 !important;
+      page-break-inside: avoid;
+      opacity: 1 !important;
+    }
+    li.item.done .text { text-decoration: line-through; }
+    .text::before {
+      content: "☐  ";
+      font-size: 1.2rem;
+    }
+    li.item.done .text::before { content: "☑  "; }
+    .tag { border: 1px solid #666; color: #000; }
+    .thumb-wrap { margin-top: 6px; }
+    .thumb {
+      width: 120px;
+      height: 120px;
+      border: 1px solid #999;
+    }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="title-row">
+    <h1>Punch List Pro <span class="sub">Contractor fix &amp; finish tracker</span></h1>
+    <div class="stats" id="stats">0 open</div>
+  </div>
+</header>
+
+<main>
+  <form class="add" id="addForm" autocomplete="off">
+    <div class="field">
+      <label for="desc">Task</label>
+      <input type="text" id="desc" placeholder="e.g. Patch drywall crack above window" required>
+    </div>
+    <div class="row">
+      <div class="field">
+        <label for="room">Room</label>
+        <input type="text" id="room" placeholder="Kitchen" list="roomList" required>
+        <datalist id="roomList"></datalist>
+      </div>
+      <div class="field">
+        <label for="trade">Trade</label>
+        <select id="trade">
+          <option>General</option>
+          <option>Drywall</option>
+          <option>Paint</option>
+          <option>Electrical</option>
+          <option>Plumbing</option>
+          <option>HVAC</option>
+          <option>Flooring</option>
+          <option>Carpentry</option>
+          <option>Tile</option>
+          <option>Roofing</option>
+          <option>Landscaping</option>
+          <option>Cleanup</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="prio">Priority</label>
+        <select id="prio">
+          <option value="high">High</option>
+          <option value="med" selected>Medium</option>
+          <option value="low">Low</option>
+        </select>
+      </div>
+    </div>
+    <button type="submit" class="btn-add">+ Add Punch Item</button>
+  </form>
+
+  <div class="filters" id="filters"></div>
+
+  <div class="toolbar">
+    <label class="inline">
+      <input type="checkbox" id="hideDone"> Hide completed
+    </label>
+    <button class="btn-print" type="button" id="printBtn">🖨 Print list</button>
+  </div>
+
+  <ul class="items" id="list"></ul>
+</main>
+
+<input type="file" id="photoInput" accept="image/*" capture="environment" style="display:none">
+<div class="lightbox" id="lightbox"><img alt="Photo" id="lightboxImg"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  var STORAGE_KEY = "punchlist.items.v1";
+  var PRIO_LABEL = { high: "High", med: "Medium", low: "Low" };
+  var PRIO_ORDER = { high: 0, med: 1, low: 2 };
+
+  var items = load();
+  var activeTrade = "all";
+
+  var listEl = document.getElementById("list");
+  var filtersEl = document.getElementById("filters");
+  var statsEl = document.getElementById("stats");
+  var roomListEl = document.getElementById("roomList");
+  var hideDoneEl = document.getElementById("hideDone");
+  var form = document.getElementById("addForm");
+  var photoInput = document.getElementById("photoInput");
+  var lightbox = document.getElementById("lightbox");
+  var lightboxImg = document.getElementById("lightboxImg");
+
+  var photoTargetId = null;   // item awaiting a photo
+
+  function load() {
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      return raw ? JSON.parse(raw) : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function save() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+    } catch (e) {
+      alert("Could not save — browser storage may be full or blocked.");
+    }
+  }
+
+  function uid() {
+    return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  }
+
+  function esc(s) {
+    return String(s)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var desc = document.getElementById("desc").value.trim();
+    var room = document.getElementById("room").value.trim();
+    if (!desc || !room) return;
+    items.push({
+      id: uid(),
+      desc: desc,
+      room: room,
+      trade: document.getElementById("trade").value,
+      prio: document.getElementById("prio").value,
+      done: false,
+      created: Date.now()
+    });
+    save();
+    form.reset();
+    document.getElementById("prio").value = "med";
+    document.getElementById("desc").focus();
+    render();
+  });
+
+  listEl.addEventListener("click", function (e) {
+    var li = e.target.closest("li.item");
+    if (!li) return;
+    var id = li.getAttribute("data-id");
+    var item = items.find(function (it) { return it.id === id; });
+    if (!item) return;
+
+    if (e.target.closest(".del")) {
+      if (confirm("Delete this punch item?")) {
+        items = items.filter(function (it) { return it.id !== id; });
+        save();
+        render();
+      }
+      return;
+    }
+
+    if (e.target.closest(".thumb-del")) {
+      delete item.photo;
+      save();
+      render();
+      return;
+    }
+
+    if (e.target.closest(".thumb")) {
+      lightboxImg.src = item.photo;
+      lightbox.classList.add("open");
+      return;
+    }
+
+    if (e.target.closest(".photo-btn")) {
+      photoTargetId = id;
+      photoInput.value = "";
+      photoInput.click();
+      return;
+    }
+
+    // Toggle done on click anywhere else in the row
+    item.done = !item.done;
+    save();
+    render();
+  });
+
+  lightbox.addEventListener("click", function () {
+    lightbox.classList.remove("open");
+    lightboxImg.src = "";
+  });
+
+  photoInput.addEventListener("change", function () {
+    var file = photoInput.files && photoInput.files[0];
+    var targetId = photoTargetId;
+    photoTargetId = null;
+    if (!file || !targetId) return;
+
+    resizePhoto(file, function (dataUrl) {
+      var item = items.find(function (it) { return it.id === targetId; });
+      if (!item) return;
+      item.photo = dataUrl;
+      save();
+      render();
+    });
+  });
+
+  // Downscale to a thumbnail-sized JPEG so it fits in browser storage.
+  function resizePhoto(file, cb) {
+    var reader = new FileReader();
+    reader.onload = function () {
+      var img = new Image();
+      img.onload = function () {
+        var MAX = 640;
+        var w = img.width, h = img.height;
+        if (w > h && w > MAX) { h = Math.round(h * MAX / w); w = MAX; }
+        else if (h > MAX) { w = Math.round(w * MAX / h); h = MAX; }
+        var canvas = document.createElement("canvas");
+        canvas.width = w;
+        canvas.height = h;
+        canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+        try {
+          cb(canvas.toDataURL("image/jpeg", 0.7));
+        } catch (e) {
+          alert("Could not process that image.");
+        }
+      };
+      img.onerror = function () { alert("That file is not a valid image."); };
+      img.src = reader.result;
+    };
+    reader.onerror = function () { alert("Could not read that file."); };
+    reader.readAsDataURL(file);
+  }
+
+  filtersEl.addEventListener("click", function (e) {
+    var chip = e.target.closest(".chip");
+    if (!chip) return;
+    activeTrade = chip.getAttribute("data-trade");
+    render();
+  });
+
+  hideDoneEl.addEventListener("change", render);
+  document.getElementById("printBtn").addEventListener("click", function () {
+    window.print();
+  });
+
+  function trades() {
+    var set = {};
+    items.forEach(function (it) { set[it.trade] = true; });
+    return Object.keys(set).sort();
+  }
+
+  function renderFilters() {
+    var html = '<button class="chip' + (activeTrade === "all" ? " active" : "") +
+               '" data-trade="all">All</button>';
+    trades().forEach(function (t) {
+      var count = items.filter(function (it) { return it.trade === t; }).length;
+      html += '<button class="chip' + (activeTrade === t ? " active" : "") +
+              '" data-trade="' + esc(t) + '">' + esc(t) + " (" + count + ")</button>";
+    });
+    filtersEl.innerHTML = html;
+    // If the active trade no longer exists, reset
+    if (activeTrade !== "all" && trades().indexOf(activeTrade) === -1) {
+      activeTrade = "all";
+      renderFilters();
+    }
+  }
+
+  function renderRooms() {
+    var set = {};
+    items.forEach(function (it) { set[it.room] = true; });
+    roomListEl.innerHTML = Object.keys(set).sort().map(function (r) {
+      return '<option value="' + esc(r) + '">';
+    }).join("");
+  }
+
+  function render() {
+    renderFilters();
+    renderRooms();
+
+    var visible = items.filter(function (it) {
+      if (activeTrade !== "all" && it.trade !== activeTrade) return false;
+      if (hideDoneEl.checked && it.done) return false;
+      return true;
+    });
+
+    // Sort: open first, then by priority, then newest
+    visible.sort(function (a, b) {
+      if (a.done !== b.done) return a.done ? 1 : -1;
+      if (PRIO_ORDER[a.prio] !== PRIO_ORDER[b.prio])
+        return PRIO_ORDER[a.prio] - PRIO_ORDER[b.prio];
+      return b.created - a.created;
+    });
+
+    var open = items.filter(function (it) { return !it.done; }).length;
+    var done = items.length - open;
+    statsEl.innerHTML = "<b>" + open + "</b> open · " + done + " done";
+
+    if (!visible.length) {
+      listEl.innerHTML = '<li class="empty">' +
+        (items.length ? "No items match this filter." :
+         "No punch items yet. Add your first above.") + "</li>";
+      return;
+    }
+
+    listEl.innerHTML = visible.map(function (it) {
+      var p = it.prio;
+      return '<li class="item p-' + p + (it.done ? " done" : "") +
+        '" data-id="' + it.id + '">' +
+        '<button class="check" aria-label="Toggle done">' + (it.done ? "✓" : "") + "</button>" +
+        '<div class="body">' +
+          '<div class="text">' + esc(it.desc) + "</div>" +
+          '<div class="meta">' +
+            '<span class="tag">🏠 ' + esc(it.room) + "</span>" +
+            '<span class="tag">🔧 ' + esc(it.trade) + "</span>" +
+            '<span class="tag prio ' + p + '">' + PRIO_LABEL[p] + "</span>" +
+            '<button class="tag photo-btn" type="button">📷 ' +
+              (it.photo ? "Replace" : "Add") + " photo</button>" +
+          "</div>" +
+          (it.photo ?
+            '<div class="thumb-wrap">' +
+              '<img class="thumb" src="' + it.photo + '" alt="Attached photo">' +
+              '<button class="thumb-del" type="button" aria-label="Remove photo">✕</button>' +
+            "</div>" : "") +
+        "</div>" +
+        '<button class="del" aria-label="Delete">✕</button>' +
+      "</li>";
+    }).join("");
+  }
+
+  render();
+})();
+</script>
+</body>
+</html>
